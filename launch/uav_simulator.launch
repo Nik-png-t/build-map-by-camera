@@ -12,7 +12,7 @@
     <!-- vehicle model and world -->
     <arg name="est" default="ekf2"/>
 	<!-- model name -->
-    <arg name="vehicle" default="iris"/>
+    <arg name="vehicle" default="iris_opt_flow"/>
     <!-- <arg name="my_vehicle" default="iris_opt_flow"/> -->
     <!-- <arg name="my_vehicle" default="iris_fpv_cam"/> -->
     <arg name="world" default="$(find mavlink_sitl_gazebo)/worlds/empty.world"/>

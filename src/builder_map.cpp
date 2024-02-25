@@ -2,19 +2,17 @@
 
 BuilderMap::BuilderMap(ros::NodeHandle node): n(node){
     //user parameter
-    qualification = 2;// на сколько кубов будет делится итоговый воксель для расчета наиболее точной позиции больших вокселей при их повороте
+    qualification = 3;// на сколько кубов будет делится итоговый воксель для расчета наиболее точной позиции больших вокселей при их повороте
     voxel_size = 1; // делиться на 1 без остатка
-    map_size = 120;
-    need_point_in_cube = 25;
-    need_time_in_cube = 18;
-    buffering = true;
+    map_size = 200;
+    need_point_in_cube = 30;
+    need_time_in_cube = 50;
 
     is_point = false;
     width = 640;
     height = 480;
     fov = 1.3962634;
-    range_max = 8;// не четное число
-
+    range_max = 8;
     local_map_size = qualification*2*range_max*(1/voxel_size);
     rosNodeInit();
 
@@ -68,10 +66,8 @@ void BuilderMap::local_posCallback(const geometry_msgs::PoseStamped::ConstPtr& m
 }
 
 void BuilderMap::cameraRangeCallback(const sensor_msgs::PointCloud2 msg){
-    pcl::PointCloud<pcl::PointXYZ> msg_;
-    pcl::fromROSMsg(msg,msg_);
-
-    send_voxels_map(msg_);
+    
+    pcl::fromROSMsg(msg,pointCloud);
 }
 
 
@@ -121,8 +117,9 @@ bool BuilderMap::check_in(double x, double y, double z, double max){
     else {return false;}
 }
 
-void BuilderMap::send_voxels_map(pcl::PointCloud<pcl::PointXYZ> &msg){
+void BuilderMap::send_voxels_map(){
     marker_msgs.points.clear();
+    if(pointCloud.empty()){return;}
     // вычисляем углы
     // roll (x-axis rotation)
     double sinr_cosp = 2 * (q.w * q.x + q.y * q.z);
@@ -146,17 +143,9 @@ void BuilderMap::send_voxels_map(pcl::PointCloud<pcl::PointXYZ> &msg){
                     sin(pitch)*cos(roll),       sin(pitch)*sin(roll)*sin(yaw)+cos(pitch)*cos(yaw),      sin(pitch)*sin(roll)*cos(yaw)-cos(pitch)*sin(yaw),
                     -sin(roll),                 cos(roll)*sin(yaw),                                     cos(roll)*cos(yaw);
 
-    // сохраняем данные для этой итерации можно отключить
-    if (buffering){
-        buff_x = local_pos.pose.position.x;
-        buff_y = local_pos.pose.position.y;
-        buff_z = local_pos.pose.position.z;
-
-    }
     // обнуляем карту точек
     cout << 1 << endl;
-    for (int i = 0; i < local_map_size; i++)
-    {
+    for (int i = 0; i < local_map_size; i++){
         for (int j = 0; j < local_map_size; j++) {
             for (int k = 0; k < local_map_size; k++) {
                 local_median_map[i][j][k] = 0;
@@ -172,10 +161,11 @@ void BuilderMap::send_voxels_map(pcl::PointCloud<pcl::PointXYZ> &msg){
         j = i; // ширина пропуска (чтобы прогружать в несколько раз меньше точек)
         // находим положение точки на карте
         // смотрим что точка влезает в карту локальную
-        if (check_in(msg[j].z, -msg[j].x, -msg[j].y, range_max)){
+        //cout << " << " << endl;
+        if (check_in(pointCloud[j].z, -pointCloud[j].x, -pointCloud[j].y, range_max)){
             // прибавляем к кубу точку
-            //cout << range_max <<  (-msg[j].y) << " " << (-msg[j].x) << " " << (msg[j].z) << endl;
-            local_median_map[(int)((-msg[j].y+range_max)*(1/voxel_size)*qualification)][(int)((-msg[j].x+range_max)*(1/voxel_size)*qualification)][(int)((msg[j].z+range_max)*(1/voxel_size)*qualification)] += 1;
+            //cout << pointCloud[j].z << " " << -pointCloud[j].x << " " << -pointCloud[j].y << endl;
+            local_median_map[(int)((-pointCloud[j].y+range_max)*(1/voxel_size)*qualification)][(int)((-pointCloud[j].x+range_max)*(1/voxel_size)*qualification)][(int)((pointCloud[j].z+range_max)*(1/voxel_size)*qualification)] += 1;
         }
     }
     cout << 3 << endl;
@@ -185,11 +175,11 @@ void BuilderMap::send_voxels_map(pcl::PointCloud<pcl::PointXYZ> &msg){
     for (int i = 0; i < local_map_size; i++) {
         for (int j = 0; j < local_map_size; j++) {
             for (int k = 0; k < local_map_size; k++){
-                x = (rotate_m(0,0)*(k - local_map_size/2) + rotate_m(0,1)*(j - local_map_size/2) + rotate_m(0,2)*(i - local_map_size/2))   / qualification + buff_x*(1/voxel_size);
-                y = (rotate_m(1,0)*(k - local_map_size/2) + rotate_m(1,1)*(j - local_map_size/2) + rotate_m(1,2)*(i - local_map_size/2))   / qualification + buff_y*(1/voxel_size);
-                z = (rotate_m(2,0)*(k - local_map_size/2) + rotate_m(2,1)*(j - local_map_size/2) + rotate_m(2,2)*(i - local_map_size/2))   / qualification + buff_z*(1/voxel_size);
                 // если в кубе больше X точек то
                 if (local_median_map[i][j][k] <= need_point_in_cube){continue;}
+                x = (rotate_m(0,0)*(k - local_map_size/2) + rotate_m(0,1)*(j - local_map_size/2) + rotate_m(0,2)*(i - local_map_size/2))   / qualification + local_pos.pose.position.x*(1/voxel_size);
+                y = (rotate_m(1,0)*(k - local_map_size/2) + rotate_m(1,1)*(j - local_map_size/2) + rotate_m(1,2)*(i - local_map_size/2))   / qualification + local_pos.pose.position.y*(1/voxel_size);
+                z = (rotate_m(2,0)*(k - local_map_size/2) + rotate_m(2,1)*(j - local_map_size/2) + rotate_m(2,2)*(i - local_map_size/2))   / qualification + local_pos.pose.position.z*(1/voxel_size);
                 // смотрим что куб влезает в карту глобальную
                 if (!check_in(x, y, z, map_size/2)){continue;}
                 
@@ -205,7 +195,6 @@ void BuilderMap::send_voxels_map(pcl::PointCloud<pcl::PointXYZ> &msg){
             }
         }
     }
-    
     cout << 4 << endl;
     /// сообщение у нас наша воксельная карта
     // вставляем в сообщение воксельную карту

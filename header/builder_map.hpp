@@ -1,10 +1,6 @@
 #include <iostream>
 #include <ros/ros.h>
 #include <opencv2/opencv.hpp>
-//#include "sensor_msgs/Image.h"
-//#include "image_transport/image_transport.h"
-//#include <cv_bridge/cv_bridge.h>
-//#include <sensor_msgs/image_encodings.h>
 #include <geometry_msgs/PoseStamped.h>
 #include "sensor_msgs/Range.h"
 #include "sensor_msgs/Imu.h"
@@ -17,10 +13,7 @@
 #include <pcl/point_cloud.h>
 #include <Eigen/Dense>
 #include <pcl/point_types.h>
-//#include <opencv2/imgproc/imgproc.hpp>
-//#include <opencv2/highgui/highgui.hpp>
-//#include <random>
-//#include <opencv2/imgproc.hpp>
+
 
 using namespace Eigen;
 using namespace std;
@@ -50,7 +43,7 @@ class BuilderMap{
         bool***                                             voxel_map;
         unsigned short int***                               local_median_map;
         unsigned short int***                               global_median_map;
-        
+        pcl::PointCloud<pcl::PointXYZ>                      pointCloud;
         Vector3d                                            v, v_result;
     public:
         ~BuilderMap();
@@ -58,7 +51,7 @@ class BuilderMap{
         void rosNodeInit();
         void cameraRangeCallback(const sensor_msgs::PointCloud2 msg);
         void local_posCallback(const geometry_msgs::PoseStamped::ConstPtr& msg);
-        void send_voxels_map(pcl::PointCloud<pcl::PointXYZ> &msg);
+        void send_voxels_map();
         void send_array_of_points(pcl::PointCloud<pcl::PointXYZ> msg);
         void range_to_map(double pitch, double roll, double yaw, double x, double y, double z, double& x_r, double& y_r, double& z_r);
         bool check_in(double x, double y, double z, double max);

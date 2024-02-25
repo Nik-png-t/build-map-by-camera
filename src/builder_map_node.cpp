@@ -7,7 +7,7 @@ int main(int argc, char **argv){
 
     BuilderMap builder(n);
     while (ros::ok()){
-        //builder.send_array_of_points();
+        builder.send_voxels_map();
         ros::spinOnce();
         rate.sleep();
     }

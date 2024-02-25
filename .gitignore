@@ -6,13 +6,6 @@ lib/
 venv/
 msg_gen/
 srv_gen/
-.img/*
-.docs/*
-config/*
-launch/*
-maps/*
-scripts/*
-sim/*
 .gitlab-ci.yml
 Dockerfile
 requirements.txt
@@ -67,3 +60,10 @@ qtcreator-*
 CATKIN_IGNORE
 
 !build/builder_map_node
+.img/*
+.docs/*
+config/*
+launch/*
+maps/*
+scripts/*
+sim
