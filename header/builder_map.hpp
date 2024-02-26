@@ -22,10 +22,10 @@ using namespace cv;
 /*collects information from sensors 
 and converts it into a map of the area */
 class BuilderMap{
-        double                                              voxel_size, fov, range_max,
+        double                                              global_voxel_size, fov, range_max,
                                                             need_point_in_cube, need_time_in_cube;
         int                                                 width, height;
-        int                                                 map_size, local_map_size, qualification;
+        int                                                 map_size, local_map_size, local_voxel_size;
         ros::NodeHandle                                     n;
         ros::Subscriber                                     range_sub;
         ros::Subscriber                                     local_pos_sub;
