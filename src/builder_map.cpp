@@ -3,18 +3,18 @@
 BuilderMap::BuilderMap(ros::NodeHandle node): n(node){
     //user parameter
     // увеличивает точность локальной карты в N раз для расчета наиболее точной позиции больших вокселей при их повороте
-    local_voxel_size = 10;
+    local_voxel_size = 5;
     // размер вокселя глобальной карты (расчитывается длина вокселя 1/global_voxel_size)
-    global_voxel_size = 10; 
+    global_voxel_size = 2; 
     // max = map_size/2; min = -map_size/2;
     // размер глобальной карты 
     map_size = 1000; 
     // нужное количество точек для обработки вокселя
     // убирает погрешность но уменьшает радиус действия камеры
-    need_point_in_cube = 7;
+    need_point_in_cube = 20;
     // нужное количество раз появления вокселя для сохранения его в локальной карта
     // спасает при быстром перемещении но медленее прогружаются вокселя
-    need_time_in_cube = 10;
+    need_time_in_cube = 30;
 
     is_point = false;
     width = 640;
